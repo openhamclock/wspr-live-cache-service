@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from typing import Optional
@@ -15,6 +16,17 @@ from fastapi.responses import PlainTextResponse
 from .bands import WSPR_BANDS, find_band
 from .config import settings
 from .db import reader, query_spots, stats
+
+
+class _StripQueryFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str) and '?' in args[2]:
+            record.args = args[:2] + (args[2].split('?', 1)[0],) + args[3:]
+        return True
+
+
+logging.getLogger('uvicorn.access').addFilter(_StripQueryFilter())
 
 app = FastAPI(title='Open HamClock WSPR Live Cache', version='1.0.0')
 _response_cache: dict[str, tuple[float, str, str]] = {}
